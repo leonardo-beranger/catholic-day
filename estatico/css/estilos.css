@@ -1101,6 +1101,19 @@ tbody tr:hover { background: var(--cor-fundo-alt); }
   color: var(--cor-primaria);
 }
 
+/* Topo do cartao: etiqueta a esquerda, compartilhar a direita. */
+.liturgia__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 2.75rem;
+}
+.liturgia__topo .cartao__etiqueta { margin: 0; align-self: center; }
+.liturgia__compartilhar { min-width: 8.5rem; min-height: 2.75rem; }
+.liturgia__aviso { margin: .75rem 0 0; font-size: .9rem; color: var(--cor-texto-suave); }
+.liturgia__aviso:empty { display: none; }
+
 /* Estados de carregamento e erro. */
 .liturgia__estado {
   display: flex;

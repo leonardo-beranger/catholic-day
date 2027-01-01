@@ -214,6 +214,13 @@ Notas importantes:
   Ficou como link de referência e alternativa em caso de falha.
 - A aba "2ª Leitura" só aparece quando o dia tem segunda leitura (domingos e
   solenidades); em dias feriais ela é ocultada automaticamente.
+- **Compartilhar.** O botão no topo do cartão envia a aba aberta, com link no
+  formato `/liturgia-diaria/?dia=AAAA-MM-DD&parte=evangelho` (`parte`:
+  `primeiraLeitura`, `salmo`, `segundaLeitura` ou `evangelho`). Usa o
+  compartilhamento nativo do aparelho e, sem ele, copia a mensagem e o link.
+  Só vão a referência, a celebração, a data e o link, nunca o texto da
+  leitura (direitos de uso). Um link fora das três semanas navegáveis abre no
+  dia de hoje, com aviso.
 
 ### All Day Vatican — notícias coletadas no build
 

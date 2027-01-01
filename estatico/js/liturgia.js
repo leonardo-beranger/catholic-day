@@ -35,6 +35,13 @@
   const botaoAnterior = document.getElementById("liturgia-semana-anterior");
   const botaoSeguinte = document.getElementById("liturgia-semana-seguinte");
   const botaoHoje = document.getElementById("liturgia-hoje");
+  /* Os elementos avulsos cobrem o HTML antigo ainda em cache com este JS novo:
+     sem eles, a falta do botao impediria ate o carregamento das leituras. */
+  const elAviso = document.getElementById("liturgia-aviso") || document.createElement("p");
+  const botaoCompartilhar =
+    document.getElementById("liturgia-compartilhar") || document.createElement("button");
+  const elCompartilharEstado =
+    document.getElementById("liturgia-compartilhar-estado") || document.createElement("span");
 
   // Cores liturgicas -> classe do selo ja existente na folha de estilos.
   const CLASSE_COR = {
@@ -181,8 +188,11 @@
 
   // Partes com leitura no dia que esta a mostra.
   let disponiveis = [];
+  let parteAtiva = null;
 
   function selecionarAba(parte) {
+    parteAtiva = parte;
+    anunciar("");
     PARTES.forEach(function (p) {
       const aba = document.getElementById("aba-" + p);
       const painel = document.getElementById("painel-" + p);
@@ -292,6 +302,98 @@
     return Math.round((alvo - base) / 604800000); // 7 dias em ms
   }
 
+  /* ---------------------------------------------------------- link partilhado */
+
+  /* Le ?dia=AAAA-MM-DD&parte=evangelho. Valores invalidos sao ignorados:
+     o endereco pode ter sido editado a mao ou cortado por um aplicativo. */
+  function lerLink() {
+    const q = new URLSearchParams(window.location.search);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.get("dia") || "");
+    let data = null;
+    if (m) {
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      // new Date() "corrige" 31/02 para marco; a comparacao recusa isso.
+      if (chave(d) === m[0]) data = d;
+    }
+    const parte = q.get("parte");
+    return { data: data, parte: PARTES.indexOf(parte) >= 0 ? parte : null };
+  }
+
+  const link = lerLink();
+  const linkExpirado = Boolean(link.data) && !dentroDoHorizonte(link.data);
+  const diaInicial = link.data && !linkExpirado ? link.data : HOJE;
+  // A aba pedida vale so para o dia do link, e so na primeira exibicao.
+  let parteInicial = linkExpirado ? null : link.parte;
+
+  function abaDeAbertura() {
+    const pedida = mesmoDia(selecionado, diaInicial) ? parteInicial : null;
+    parteInicial = null;
+    return disponiveis.indexOf(pedida) >= 0 ? pedida : disponiveis[0];
+  }
+
+  /* ------------------------------------------------------------ compartilhar */
+
+  let relogioEstado = null;
+
+  function anunciar(mensagem) {
+    clearTimeout(relogioEstado);
+    // O proprio botao confirma, sem empurrar o layout; o leitor de tela ouve
+    // a mesma mensagem pela regiao role="status".
+    elCompartilharEstado.textContent = mensagem;
+    botaoCompartilhar.textContent = mensagem || "Compartilhar";
+    if (mensagem) {
+      relogioEstado = setTimeout(function () { anunciar(""); }, 4000);
+    }
+  }
+
+  /* So a referencia e o link, nunca o texto da leitura: os textos pertencem
+     aos detentores de direitos (ver nota de fonte na pagina). */
+  function montarPartilha() {
+    const dados = cache[chave(selecionado)];
+    const item = dados && primeiroItem((dados.leituras || {})[parteAtiva]);
+    if (!item) return null;
+
+    const rotulo = document.getElementById("aba-" + parteAtiva).textContent.trim();
+    const titulo = rotulo + (item.referencia ? " — " + item.referencia : "");
+    const url = new URL(window.location.pathname, window.location.origin);
+    url.searchParams.set("dia", chave(selecionado));
+    url.searchParams.set("parte", parteAtiva);
+
+    return {
+      title: titulo,
+      text: [titulo, dados.liturgia, maiuscula(fmtCompleto.format(selecionado))]
+        .filter(Boolean)
+        .join("\n"),
+      url: url.href,
+    };
+  }
+
+  function copiar(partilha) {
+    const manual = function () {
+      window.prompt("Copie o link da leitura:", partilha.url);
+    };
+    if (!navigator.clipboard) return manual();
+    navigator.clipboard.writeText(partilha.text + "\n" + partilha.url).then(
+      function () { anunciar("Link copiado"); },
+      manual
+    );
+  }
+
+  function compartilhar() {
+    const partilha = montarPartilha();
+    if (!partilha) return;
+    if (!navigator.share) {
+      copiar(partilha);
+      return;
+    }
+    // Chamada direta no clique: o navegador recusa share() sem gesto do leitor.
+    navigator.share(partilha).catch(function (erro) {
+      // Cancelou, ou a janela de partilha ja esta aberta: nao e falha.
+      if (erro.name === "AbortError" || erro.name === "InvalidStateError") return;
+      copiar(partilha);
+    });
+  }
+
   /* ----------------------------------------------------------- apresentacao */
 
   function mostrar(dados) {
@@ -336,7 +438,7 @@
       return;
     }
 
-    selecionarAba(disponiveis[0]);
+    selecionarAba(abaDeAbertura());
 
     const oracoesHtml = montarOracoes(dados);
     if (oracoesHtml) {
@@ -348,6 +450,7 @@
     elCarregando.hidden = true;
     elErro.hidden = true;
     elConteudo.hidden = false;
+    botaoCompartilhar.hidden = false;
   }
 
   function nomeDoDia() {
@@ -358,6 +461,7 @@
     raiz.removeAttribute("aria-busy");
     elCarregando.hidden = true;
     elConteudo.hidden = true;
+    botaoCompartilhar.hidden = true;
     elErroTexto.textContent = mensagem;
     elErro.hidden = false;
     elCelebracao.textContent = "Não foi possível carregar";
@@ -368,6 +472,7 @@
   /* -------------------------------------------------------------- carregamento */
 
   function carregar(data, forcar) {
+    elAviso.textContent = "";
     if (data) {
       if (!dentroDoHorizonte(data)) data = HOJE;
       selecionado = data;
@@ -384,6 +489,7 @@
     }
 
     elErro.hidden = true;
+    botaoCompartilhar.hidden = true;
     elConteudo.hidden = true;
     elCarregando.hidden = false;
     raiz.setAttribute("aria-busy", "true");
@@ -460,7 +566,14 @@
     carregar(selecionado, true);
   });
 
-  carregar(HOJE);
+  botaoCompartilhar.addEventListener("click", compartilhar);
+
+  carregar(diaInicial);
+  if (linkExpirado) {
+    elAviso.textContent =
+      "O link era da liturgia de " + fmtDiaMesAno.format(link.data) +
+      ", que já não está disponível aqui. Mostramos a de hoje.";
+  }
 
   /* Tamanho da letra: escala aplicada via variavel CSS --liturgia-escala,
      persistida em localStorage para manter a preferencia entre visitas. */
