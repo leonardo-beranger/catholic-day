@@ -12,12 +12,18 @@ descricao: Leituras, salmo responsorial e Evangelho da liturgia diária da Igrej
         <div class="liturgia" id="liturgia">
 
           <header class="liturgia__cabecalho">
-            <p class="cartao__etiqueta" id="liturgia-etiqueta">Liturgia de hoje</p>
+            <div class="liturgia__topo">
+              <p class="cartao__etiqueta" id="liturgia-etiqueta">Liturgia de hoje</p>
+              <button type="button" class="botao-acao liturgia__compartilhar" id="liturgia-compartilhar" hidden>Compartilhar</button>
+              <span class="sr" id="liturgia-compartilhar-estado" role="status"></span>
+            </div>
             <h2 id="liturgia-data">—</h2>
             <p class="liturgia__celebracao">
               <span id="liturgia-celebracao" class="liturgia__titulo-celebracao">A carregar…</span>
               <span id="liturgia-cor" class="selo" hidden></span>
             </p>
+
+            <p class="liturgia__aviso" id="liturgia-aviso" role="status"></p>
 
             <nav class="liturgia__semana" aria-label="Escolher o dia da liturgia">
               <div class="liturgia__semana-topo">

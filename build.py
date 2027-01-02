@@ -381,6 +381,7 @@ def gerar() -> None:
                 "classe_pagina": f"pagina-{pagina.slug}",
                 "base_path": BASE_PATH,
                 "url_canonica": f"{SITE_URL}{pagina.url}",
+                "site_url": SITE_URL,
             },
         )
         html = prefixar_base_path(html)
