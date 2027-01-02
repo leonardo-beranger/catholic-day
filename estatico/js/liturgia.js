@@ -150,11 +150,15 @@
     );
   }
 
-  function emParagrafos(txt, marcar) {
+  function paragrafos(txt) {
     return String(txt || "")
       .split(/\n+|(?=—\s)/)
       .map(function (p) { return p.trim(); })
-      .filter(Boolean)
+      .filter(Boolean);
+  }
+
+  function emParagrafos(txt, marcar) {
+    return paragrafos(txt)
       .map(function (p) {
         return "<p>" + (marcar ? marcarVersiculos(p) : escapar(p)) + "</p>";
       })
@@ -337,60 +341,76 @@
 
   function anunciar(mensagem) {
     clearTimeout(relogioEstado);
-    // O proprio botao confirma, sem empurrar o layout; o leitor de tela ouve
-    // a mesma mensagem pela regiao role="status".
     elCompartilharEstado.textContent = mensagem;
-    botaoCompartilhar.textContent = mensagem || "Compartilhar";
     if (mensagem) {
       relogioEstado = setTimeout(function () { anunciar(""); }, 4000);
     }
   }
 
-  /* So a referencia e o link, nunca o texto da leitura: os textos pertencem
-     aos detentores de direitos (ver nota de fonte na pagina). */
-  function montarPartilha() {
+  function paraArquivo(canvas, nome) {
+    const bytes = atob(canvas.toDataURL("image/png").split(",")[1]);
+    const dados = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i += 1) dados[i] = bytes.charCodeAt(i);
+    return new File([dados], nome, { type: "image/png" });
+  }
+
+  // A leitura da aba aberta, como imagens com a identidade do site.
+  function montarImagens() {
     const dados = cache[chave(selecionado)];
     const item = dados && primeiroItem((dados.leituras || {})[parteAtiva]);
-    if (!item) return null;
+    if (!item) return [];
 
-    const rotulo = document.getElementById("aba-" + parteAtiva).textContent.trim();
-    const titulo = rotulo + (item.referencia ? " — " + item.referencia : "");
-    const url = new URL(window.location.pathname, window.location.origin);
-    url.searchParams.set("dia", chave(selecionado));
-    url.searchParams.set("parte", parteAtiva);
-
-    return {
-      title: titulo,
-      text: [titulo, dados.liturgia, maiuscula(fmtCompleto.format(selecionado))]
-        .filter(Boolean)
-        .join("\n"),
-      url: url.href,
-    };
+    const imagens = window.CartaoLeitura.gerar({
+      parte: document.getElementById("aba-" + parteAtiva).textContent.trim(),
+      referencia: item.referencia,
+      titulo: item.titulo,
+      refrao: item.refrao,
+      paragrafos: paragrafos(item.texto),
+      celebracao: dados.liturgia,
+      data: maiuscula(fmtCompleto.format(selecionado)),
+      logo: document.querySelector(".marca__simbolo"),
+    });
+    return imagens.map(function (canvas, i) {
+      const numero = imagens.length > 1 ? "-" + (i + 1) : "";
+      return paraArquivo(canvas, "liturgia-" + chave(selecionado) + "-" + parteAtiva + numero + ".png");
+    });
   }
 
-  function copiar(partilha) {
-    const manual = function () {
-      window.prompt("Copie o link da leitura:", partilha.url);
-    };
-    if (!navigator.clipboard) return manual();
-    navigator.clipboard.writeText(partilha.text + "\n" + partilha.url).then(
-      function () { anunciar("Link copiado"); },
-      manual
-    );
+  function baixar(arquivos) {
+    arquivos.forEach(function (arquivo) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(arquivo);
+      a.download = arquivo.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    });
+    anunciar(arquivos.length > 1 ? "Imagens baixadas" : "Imagem baixada");
   }
 
+  /* Tudo sincrono ate o share(): esperar qualquer promessa antes dele pode
+     gastar o gesto do leitor, e o navegador recusaria a partilha. */
   function compartilhar() {
-    const partilha = montarPartilha();
-    if (!partilha) return;
-    if (!navigator.share) {
-      copiar(partilha);
+    let arquivos;
+    try {
+      arquivos = montarImagens();
+    } catch (erro) {
+      anunciar("Não foi possível criar a imagem");
       return;
     }
-    // Chamada direta no clique: o navegador recusa share() sem gesto do leitor.
+    if (!arquivos.length) return;
+
+    // So as imagens, sem link nem legenda: compartilha-se o texto, nao a pagina.
+    const partilha = { files: arquivos };
+    if (!navigator.share || !navigator.canShare || !navigator.canShare(partilha)) {
+      baixar(arquivos);
+      return;
+    }
     navigator.share(partilha).catch(function (erro) {
       // Cancelou, ou a janela de partilha ja esta aberta: nao e falha.
       if (erro.name === "AbortError" || erro.name === "InvalidStateError") return;
-      copiar(partilha);
+      baixar(arquivos);
     });
   }
 
@@ -450,7 +470,9 @@
     elCarregando.hidden = true;
     elErro.hidden = true;
     elConteudo.hidden = false;
-    botaoCompartilhar.hidden = false;
+    // Sem o desenhista (HTML antigo em cache), o botao nao teria o que enviar.
+    botaoCompartilhar.hidden = !window.CartaoLeitura;
+    if (window.CartaoLeitura) window.CartaoLeitura.prepararFontes();
   }
 
   function nomeDoDia() {

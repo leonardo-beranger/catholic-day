@@ -4,7 +4,7 @@ titulo: Liturgia Diária
 menu: Liturgia Diária
 secao: vivencia
 ordem: 50
-scripts: liturgia.js
+scripts: cartao-leitura.js, liturgia.js
 subtitulo: As leituras da Missa de hoje — e de toda a semana.
 descricao: Leituras, salmo responsorial e Evangelho da liturgia diária da Igreja Católica. Abre no dia de hoje e permite percorrer a semana atual, a anterior e a seguinte.
 ---
@@ -14,8 +14,15 @@ descricao: Leituras, salmo responsorial e Evangelho da liturgia diária da Igrej
           <header class="liturgia__cabecalho">
             <div class="liturgia__topo">
               <p class="cartao__etiqueta" id="liturgia-etiqueta">Liturgia de hoje</p>
-              <button type="button" class="botao-acao liturgia__compartilhar" id="liturgia-compartilhar" hidden>Compartilhar</button>
-              <span class="sr" id="liturgia-compartilhar-estado" role="status"></span>
+              <span class="liturgia__compartilhar-estado" id="liturgia-compartilhar-estado" role="status"></span>
+              <button type="button" class="liturgia__compartilhar" id="liturgia-compartilhar"
+                      aria-label="Compartilhar leitura como imagem" title="Compartilhar leitura" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                  <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>
+                </svg>
+              </button>
             </div>
             <h2 id="liturgia-data">—</h2>
             <p class="liturgia__celebracao">
