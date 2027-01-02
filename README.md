@@ -58,6 +58,7 @@ site/
 ├── estatico/
 │   ├── css/estilos.css
 │   ├── js/principal.js      # menu, leitor do CIC, data de hoje (todas as páginas)
+│   ├── js/cartao-leitura.js # imagem da leitura para compartilhar (Liturgia Diária)
 │   ├── js/liturgia.js       # só na Liturgia Diária (via front matter `scripts:`)
 │   ├── js/noticias.js       # só no All Day Vatican (carrossel)
 │   ├── js/santo.js          # só no Santo do Dia
@@ -214,13 +215,16 @@ Notas importantes:
   Ficou como link de referência e alternativa em caso de falha.
 - A aba "2ª Leitura" só aparece quando o dia tem segunda leitura (domingos e
   solenidades); em dias feriais ela é ocultada automaticamente.
-- **Compartilhar.** O botão no topo do cartão envia a aba aberta, com link no
-  formato `/liturgia-diaria/?dia=AAAA-MM-DD&parte=evangelho` (`parte`:
-  `primeiraLeitura`, `salmo`, `segundaLeitura` ou `evangelho`). Usa o
-  compartilhamento nativo do aparelho e, sem ele, copia a mensagem e o link.
-  Só vão a referência, a celebração, a data e o link, nunca o texto da
-  leitura (direitos de uso). Um link fora das três semanas navegáveis abre no
-  dia de hoje, com aviso.
+- **Compartilhar.** O ícone no topo do cartão transforma a leitura da aba aberta
+  em imagem PNG 1080×1350, com as cores e fontes do site, e abre o
+  compartilhamento do aparelho. Onde não dá para compartilhar arquivos, a
+  imagem é baixada. Textos longos viram várias imagens numeradas (até 10). O
+  desenho é feito em `cartao-leitura.js`, com `<canvas>`, sem dependências nem
+  servidor.
+- **Link para um dia.** `/liturgia-diaria/?dia=AAAA-MM-DD&parte=evangelho`
+  (`parte`: `primeiraLeitura`, `salmo`, `segundaLeitura` ou `evangelho`) abre
+  direto no dia e na aba. Fora das três semanas navegáveis, abre no dia de
+  hoje, com aviso.
 
 ### All Day Vatican — notícias coletadas no build
 

@@ -1110,7 +1110,26 @@ tbody tr:hover { background: var(--cor-fundo-alt); }
   min-height: 2.75rem;
 }
 .liturgia__topo .cartao__etiqueta { margin: 0; align-self: center; }
-.liturgia__compartilhar { min-width: 8.5rem; min-height: 2.75rem; }
+.liturgia__compartilhar {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--cor-primaria);
+  background: transparent;
+  color: var(--cor-primaria);
+  cursor: pointer;
+  transition: color var(--transicao), background var(--transicao);
+}
+.liturgia__compartilhar:hover { background: var(--cor-primaria); color: #fff; }
+.liturgia__compartilhar-estado {
+  margin-left: auto;
+  font-size: .86rem;
+  color: var(--cor-texto-suave);
+}
 .liturgia__aviso { margin: .75rem 0 0; font-size: .9rem; color: var(--cor-texto-suave); }
 .liturgia__aviso:empty { display: none; }
 
